@@ -1,9 +1,9 @@
-import jwt, {type JwtPayload} from "jsonwebtoken";
+import jwt, { type JwtPayload } from "jsonwebtoken";
 
 import type { Request, Response, NextFunction } from "express";
 import { db } from "../db/index.ts";
 import { createHash } from "node:crypto";
-import { revokedTokens } from "../db/schema/revoke-tokens.schema.ts";
+import { revokedTokens } from "../db/schema/revoke-token.schema.ts";
 import { eq } from "drizzle-orm";
 import { users } from "../db/schema/user.schema.ts";
 import { env } from "../config/env.ts";
@@ -26,14 +26,12 @@ function extractToken(req: Request): string | undefined {
   return undefined;
 }
 
-
 async function authenticateRequest(req: Request) {
- const token = extractToken(req);
+  const token = extractToken(req);
 
-    if (!token) {
+  if (!token) {
     throw new AppError("Unauthorized access, token is missing", 401);
   }
-  
 
   // ONLY wrap jwt.verify in try/catch — NOT the database queries below!
   let decoded: TokenPayload;
@@ -77,7 +75,6 @@ async function authenticateRequest(req: Request) {
   }
 
   return user;
-  
 }
 
 export async function authMiddleware(
