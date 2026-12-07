@@ -15,7 +15,7 @@ export const setup = async () => {
 
 export const teardown = async () => {
   try {
-    await truncateAll(); // clean up after all tests
+    // await truncateAll(); // clean up after all tests
   } catch (err) {
     // const message = err instanceof Error ? err.message : String(err)
 
