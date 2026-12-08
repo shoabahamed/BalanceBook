@@ -43,14 +43,14 @@ export const createUser = async (user: NewUser) => {
   const [row] = await db
     .select()
     .from(users)
-    .where(eq(users.email, user.email));
+    .where(eq(users.email, user.email.toLowerCase().trim()));
 
   return { userId: row.id, tokenCookie };
 };
 
 export const createAccount = async (tokenCookie: string) => {
   const res = await request(app)
-    .post("/api/account")
+    .post("/api/accounts")
     .set("Cookie", [tokenCookie])
     .expect(201);
 
@@ -59,4 +59,16 @@ export const createAccount = async (tokenCookie: string) => {
 
 export const updateToSystemUser = async (userId: string) => {
   await db.update(users).set({ systemUser: true }).where(eq(users.id, userId));
+};
+
+export const getLedgerBalance = async () => {
+  const [row] = await db
+    .select({
+      net: sql`coalesce(sum(case when ${ledgerEntries.type} = 'CREDIT' then ${ledgerEntries.amount} else -${ledgerEntries.amount} end), 0)`.mapWith(
+        Number,
+      ),
+    })
+    .from(ledgerEntries);
+
+  return row.net; // 0 when debits equal credits
 };
