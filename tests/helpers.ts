@@ -1,5 +1,9 @@
 import { NewUser, users } from "../src/db/schema/user.schema.ts";
-import { accounts } from "../src/db/schema/account.schema.ts";
+import {
+  Account,
+  accounts,
+  NewAccount,
+} from "../src/db/schema/account.schema.ts";
 import { transactions } from "../src/db/schema/transaction.schema.ts";
 import { ledgerEntries } from "../src/db/schema/ledger.schema.ts";
 import { revokedTokens } from "../src/db/schema/revoke-token.schema.ts";
@@ -40,12 +44,7 @@ export const createUser = async (user: NewUser) => {
     .find((c) => c.startsWith("token="))!
     .split(";")[0];
 
-  const [row] = await db
-    .select()
-    .from(users)
-    .where(eq(users.email, user.email.toLowerCase().trim()));
-
-  return { userId: row.id, tokenCookie };
+  return { userId: res.body.user.id, tokenCookie };
 };
 
 export const createAccount = async (tokenCookie: string) => {
@@ -54,14 +53,14 @@ export const createAccount = async (tokenCookie: string) => {
     .set("Cookie", [tokenCookie])
     .expect(201);
 
-  return res.body.account.id as string;
+  return res.body.account as Account;
 };
 
 export const updateToSystemUser = async (userId: string) => {
   await db.update(users).set({ systemUser: true }).where(eq(users.id, userId));
 };
 
-export const getLedgerBalance = async () => {
+export const getTotalLedgerBalance = async () => {
   const [row] = await db
     .select({
       net: sql`coalesce(sum(case when ${ledgerEntries.type} = 'CREDIT' then ${ledgerEntries.amount} else -${ledgerEntries.amount} end), 0)`.mapWith(
@@ -69,6 +68,19 @@ export const getLedgerBalance = async () => {
       ),
     })
     .from(ledgerEntries);
+
+  return row.net; // 0 when debits equal credits
+};
+
+export const getUserAccountLedgerBalance = async (accountId: string) => {
+  const [row] = await db
+    .select({
+      net: sql`coalesce(sum(case when ${ledgerEntries.type} = 'CREDIT' then ${ledgerEntries.amount} else -${ledgerEntries.amount} end), 0)`.mapWith(
+        Number,
+      ),
+    })
+    .from(ledgerEntries)
+    .where(eq(ledgerEntries.accountId, accountId));
 
   return row.net; // 0 when debits equal credits
 };
