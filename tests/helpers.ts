@@ -13,6 +13,7 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "../src/db/index.ts";
 import request from "supertest";
 import app from "../src/app.ts";
+import { randomUUID } from "node:crypto";
 
 const tables: PgTable[] = [
   users,
@@ -83,4 +84,20 @@ export const getUserAccountLedgerBalance = async (accountId: string) => {
     .where(eq(ledgerEntries.accountId, accountId));
 
   return row.net; // 0 when debits equal credits
+};
+
+export const sendInitialFund = async (
+  toAccountId: string,
+  amount: number,
+  tokenCookie: string,
+) => {
+  await request(app)
+    .post("/api/transactions/system/initial-funds")
+    .set("Cookie", [tokenCookie])
+    .send({
+      toAccount: toAccountId,
+      amount: amount,
+      idempotencyKey: randomUUID(),
+    })
+    .expect(201);
 };

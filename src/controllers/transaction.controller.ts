@@ -91,7 +91,7 @@ async function createTransaction(req: Request, res: Response) {
     }
 
 
-     // 4. Check balance using `tx` (inside the lock!)
+     // 4. Check balance using `tx` (inside the lock!) without the lock would suffer from check then act(TOCTOU) bug
     const balance = await getBalance(fromUserAccount.id, tx);
 
     if (balance < amount) {
